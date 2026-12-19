@@ -1,0 +1,25 @@
+{
+  "name": "HealthBridge AI — Rural Health Triage",
+  "short_name": "HealthBridge",
+  "description": "Multi-agent rural health triage, safe stabilization, and BHU/RHC care navigation.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f7f5",
+  "theme_color": "#065f46",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23065f46'/%3E%3Cpath fill='%23ffffff' d='M84 44h24v40h40v24h-40v40H84v-40H44V84h40z'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23065f46'/%3E%3Cpath fill='%23ffffff' d='M224 112h64v112h112v64H288v112h-64V288H112v-64h112z'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
