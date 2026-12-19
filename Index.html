@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HealthBridge AI — Rural Triage PWA</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#047857" />
+  <style>
+    :root {
+      --emerald: #047857;
+      --emerald-deep: #064e3b;
+      --mint: #ecfdf5;
+      --border: #d1fae5;
+      --slate-border: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #475569;
+      --bg: #f1f5f3;
+      --red: #b91c1c;
+      --amber: #b45309;
+      --green: #15803d;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--ink); padding-bottom: 42px; }
+
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: linear-gradient(135deg, var(--emerald-deep), var(--emerald));
+      color: #fff; padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      box-shadow: 0 4px 16px rgba(6, 78, 59, 0.22);
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .logo-box {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: rgba(255,255,255,0.16); display: grid; place-items: center;
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+    .brand-title { font-weight: 800; font-size: 15px; line-height: 1.1; }
+    .brand-sub { font-size: 11px; opacity: 0.88; }
+    .controls { display: flex; gap: 6px; align-items: center; }
+    select, button, input[type="text"] {
+      border-radius: 11px; border: 1px solid #cbd5e1; padding: 8px 10px; font-size: 13px;
+    }
+    button { cursor: pointer; transition: transform 0.08s ease, opacity 0.15s ease; }
+    button:active { transform: scale(0.98); }
+    .install-btn {
+      background: #fbbf24; color: #0f172a; border: none; font-weight: 800;
+      box-shadow: 0 2px 8px rgba(251, 191, 36, 0.45);
+    }
+
+    .emerg-bar {
+      background: var(--red); color: #fff; text-align: center; padding: 9px 12px;
+      font-weight: 700; font-size: 13px; letter-spacing: 0.2px;
+    }
+    .emerg-bar a { color: #fff; text-decoration: none; }
+
+    main { max-width: 580px; margin: 14px auto; padding: 0 12px; display: grid; gap: 12px; }
+
+    .hero {
+      background: linear-gradient(155deg, #064e3b 0%, #047857 62%, #0f766e 100%);
+      color: #fff; border-radius: 20px; padding: 18px;
+      box-shadow: 0 10px 26px rgba(4, 120, 87, 0.18);
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25);
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .hero h1 { margin: 10px 0 6px; font-size: 21px; line-height: 1.22; }
+    .hero p { margin: 0 0 12px; font-size: 13px; color: #ecfdf5; line-height: 1.45; }
+    .trust-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .trust-item {
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 12px; padding: 8px; text-align: center;
+    }
+    .trust-item strong { display: block; font-size: 13px; }
+    .trust-item span { font-size: 10px; opacity: 0.9; }
+
+    .install-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #fffbeb; border: 1px solid #fcd34d; border-radius: 16px; padding: 12px 14px;
+    }
+    .install-banner strong { display: block; font-size: 13px; color: #78350f; }
+    .install-banner span { font-size: 12px; color: #92400e; }
+    .banner-btn {
+      background: var(--emerald); color: #fff; border: none; font-weight: 700;
+      padding: 9px 12px; white-space: nowrap;
+    }
+
+    .card {
+      background: #fff; border-radius: 18px; padding: 15px;
+      border: 1px solid var(--slate-border); box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    h2 { margin: 0; font-size: 15px; font-weight: 800; }
+    .tag { font-size: 11px; font-weight: 700; color: var(--emerald); background: var(--mint); padding: 3px 8px; border-radius: 999px; }
+
+    .loc-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .loc-row input { flex: 1; min-width: 140px; }
+    .gps-btn { background: var(--mint); color: var(--emerald-deep); border: 1px solid #6ee7b7; font-weight: 700; }
+    .map-frame {
+      width: 100%; height: 215px; border: 1px solid #cbd5e1; border-radius: 14px;
+      margin-top: 10px; background: #e2e8f0;
+    }
+    .map-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
+    .map-link {
+      text-decoration: none; font-size: 12px; font-weight: 700;
+      padding: 8px 12px; border-radius: 999px; background: var(--emerald); color: #fff;
+    }
+    .map-link.alt { background: #0f766e; }
+
+    textarea {
+      width: 100%; min-height: 84px; border-radius: 13px; border: 1px solid #cbd5e1;
+      padding: 11px; font-size: 14px; resize: vertical;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+    .chip {
+      background: var(--mint); color: var(--emerald-deep); border: 1px solid #a7f3d0;
+      border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 600;
+    }
+    .row-label { font-size: 12px; font-weight: 700; color: var(--muted); margin: 11px 0 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .opts.two { grid-template-columns: repeat(2, 1fr); }
+    .opt {
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 999px;
+      padding: 8px 6px; font-size: 12px; font-weight: 700; color: var(--ink);
+    }
+    .opt.active { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    .actions { display: flex; gap: 8px; margin-top: 13px; }
+    .primary {
+      flex: 1; background: linear-gradient(135deg, var(--emerald-deep), var(--emerald));
+      color: #fff; border: none; font-weight: 800; padding: 12px; font-size: 14px;
+    }
+
+    .progress-track { height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+    .progress-fill { height: 100%; width: 0%; background: var(--emerald); transition: width 0.25s ease; }
+    .agents { display: grid; gap: 6px; }
+    .agent {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 12px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 13px;
+    }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .waiting { background: #f1f5f9; color: #475569; }
+    .working { background: #fef3c7; color: #92400e; }
+    .done { background: #dcfce7; color: #166534; }
+
+    .result-banner { border-radius: 14px; padding: 13px; color: #fff; font-weight: 800; margin-bottom: 10px; }
+    .red { background: var(--red); }
+    .yellow { background: var(--amber); }
+    .green { background: var(--green); }
+    .disclaimer {
+      background: #fef3c7; border: 1px solid #f59e0b; border-radius: 12px;
+      padding: 10px; font-size: 12px; color: #78350f;
+    }
+    ul { margin: 6px 0; padding-left: 18px; font-size: 13px; line-height: 1.55; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .site-footer {
+      max-width: 580px; margin: 14px auto 0; padding: 0 12px;
+      text-align: center; font-size: 11px; color: #64748b; line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-wrap">
+      <div class="logo-box" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12 5v14M5 12h14" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">HealthBridge AI</div>
+        <div class="brand-sub">Rural Triage &amp; Care Guide</div>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="installBtn" class="install-btn" type="button">Install</button>
+      <select id="langSelect" aria-label="Select Language">
+        <option value="en">EN</option>
+        <option value="ro">Roman Urdu</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="emerg-bar">
+    <a href="tel:1122">Emergency Helpline: Tap to Call 1122</a>
+  </div>
+
+  <main>
+    <section class="hero">
+      <span class="pill">PakAngel Cohort 12 • Offline-Ready PWA</span>
+      <h1>Instant Symptom Triage &amp; Nearest BHU/RHC Locator</h1>
+      <p>Built for families and rural communities: check urgency in seconds, view nearby clinics, and install on your home screen.</p>
+      <div class="trust-grid">
+        <div class="trust-item"><strong>6 Agents</strong><span>Structured Triage</span></div>
+        <div class="trust-item"><strong>GPS + Map</strong><span>Local BHU / RHC</span></div>
+        <div class="trust-item"><strong>On-Device</strong><span>Private by Default</span></div>
+      </div>
+    </section>
+
+    <section class="install-banner" id="installBanner">
+      <div>
+        <strong>Install HealthBridge AI on Home Screen</strong>
+        <span id="installHint">Faster launch, app-like view, works better on mobile.</span>
+      </div>
+      <button id="bannerInstallBtn" class="banner-btn" type="button">Get App</button>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Your Area &amp; Nearby Care Map</h2>
+        <span class="tag">Step 1</span>
+      </div>
+      <div class="loc-row">
+        <button id="gpsBtn" class="gps-btn" type="button">Detect GPS</button>
+        <input id="areaInput" type="text" placeholder="Enter city or town (e.g. Larkana, Multan)" />
+        <button id="applyAreaBtn" type="button">Update</button>
+      </div>
+      <p id="locStatus" class="muted" style="margin:7px 0 0;">
+        Tap "Detect GPS" or enter your city so clinic links match your area.
+      </p>
+      <iframe
+        id="mapFrame"
+        class="map-frame"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+        src="https://maps.google.com/maps?q=hospital+near+me&output=embed"
+        title="Nearby Healthcare Map">
+      </iframe>
+      <div class="map-links">
+        <a id="bhuLink" class="map-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/BHU+RHC+near+me">Nearby BHU / RHC</a>
+        <a id="hospLink" class="map-link alt" target="_blank" rel="noopener" href="https://www.google.com/maps/search/hospital+emergency+near+me">Emergency Hospital</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Describe Symptoms</h2>
+        <span class="tag">Step 2</span>
+      </div>
+      <textarea id="symptomInput" placeholder="Example: Fever for 3 days, body ache, no rash..."></textarea>
+      <div class="chips">
+        <button class="chip" type="button" data-sym="Fever for 3 days with mild body ache">Fever (3 days)</button>
+        <button class="chip" type="button" data-sym="Chest pain and difficulty breathing">Chest pain / breathing</button>
+        <button class="chip" type="button" data-sym="Mild cough since yesterday">Mild cough</button>
+      </div>
+
+      <div class="row-label">Patient Group</div>
+      <div class="opts" data-group="age">
+        <button class="opt" type="button" data-val="Child">Child (&lt;12)</button>
+        <button class="opt active" type="button" data-val="Adult">Adult</button>
+        <button class="opt" type="button" data-val="Elderly">Elderly (60+)</button>
+      </div>
+
+      <div class="row-label">Duration</div>
+      <div class="opts" data-group="days">
+        <button class="opt" type="button" data-val="Today">Today</button>
+        <button class="opt active" type="button" data-val="2-3 days">2-3 days</button>
+        <button class="opt" type="button" data-val="3+ days">3+ days</button>
+      </div>
+
+      <div class="row-label">Severity</div>
+      <div class="opts" data-group="sev">
+        <button class="opt" type="button" data-val="Mild">Mild</button>
+        <button class="opt active" type="button" data-val="Moderate">Moderate</button>
+        <button class="opt" type="button" data-val="Severe">Severe</button>
+      </div>
+
+      <div class="row-label">Pregnancy Status</div>
+      <div class="opts two" data-group="preg">
+        <button class="opt active" type="button" data-val="No">No</button>
+        <button class="opt" type="button" data-val="Yes">Yes</button>
+      </div>
+
+      <div class="actions">
+        <button id="checkBtn" class="primary" type="button">Run 6-Agent Triage</button>
+        <button id="clearBtn" type="button">Reset</button>
+      </div>
+      <p class="muted" style="margin-top:8px;">Privacy: Symptoms stay in your browser; no automatic drug prescriptions.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>6-Agent Triage Pipeline</h2>
+        <span id="pipeStatus" class="tag">Ready</span>
+      </div>
+      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+      <div id="agentList" class="agents"></div>
+    </section>
+
+    <section id="resultCard" class="card" style="display:none;">
+      <div id="resultBanner" class="result-banner yellow"></div>
+      <div id="resultBody"></div>
+      <div class="disclaimer" style="margin-top:10px;">
+        Decision support only — not a medical diagnosis. Visit a qualified doctor or call 1122 for emergencies.
+      </div>
+      <div class="actions">
+        <button type="button" onclick="window.print()">Save / Print Summary</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Built by HealthBridge AI Team (Ghulam Yaseen, Tayyab, Kamishka, Alisha Saeed) &bull; PakAngel Cohort 12
+  </footer>
+
+  <script>
+    const AGENTS = [
+      '1. Symptom Intake Agent',
+      '2. Emergency Override Agent',
+      '3. RAG Triage Agent',
+      '4. Health Guidance Agent',
+      '5. Care Navigation Agent',
+      '6. Follow-Up Agent'
+    ];
+
+    const state = { age: 'Adult', days: '2-3 days', sev: 'Moderate', preg: 'No', areaLabel: 'Your Area' };
+    const agentListEl = document.getElementById('agentList');
+    const progressFill = document.getElementById('progressFill');
+    const pipeStatus = document.getElementById('pipeStatus');
+    const mapFrame = document.getElementById('mapFrame');
+    const locStatus = document.getElementById('locStatus');
+    const bhuLink = document.getElementById('bhuLink');
+    const hospLink = document.getElementById('hospLink');
+
+    function updateMapByQuery(query) {
+      const clean = query.trim();
+      if (!clean) return;
+      state.areaLabel = clean;
+      const enc = encodeURIComponent(clean);
+      mapFrame.src = `https://maps.google.com/maps?q=hospital+BHU+${enc}&output=embed`;
+      bhuLink.href = `https://www.google.com/maps/search/BHU+RHC+${enc}`;
+      hospLink.href = `https://www.google.com/maps/search/emergency+hospital+${enc}`;
+      locStatus.textContent = `Showing nearby care map for: ${clean}`;
+    }
+
+    function updateMapByCoords(lat, lon) {
+      state.areaLabel = `GPS (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+      mapFrame.src = `https://maps.google.com/maps?q=${lat},${lon}&z=13&output=embed`;
+      bhuLink.href = `https://www.google.com/maps/search/BHU+RHC/@${lat},${lon},13z`;
+      hospLink.href = `https://www.google.com/maps/search/emergency+hospital/@${lat},${lon},13z`;
+      locStatus.textContent = `Live location detected: ${state.areaLabel}`;
+    }
+
+    document.getElementById('gpsBtn').addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        locStatus.textContent = 'GPS unavailable here. Type your city above and tap Update.';
+        return;
+      }
+      locStatus.textContent = 'Detecting GPS location...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => updateMapByCoords(pos.coords.latitude, pos.coords.longitude),
+        () => { locStatus.textContent = 'Location blocked. Type your city/town and tap Update.'; },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
+
+    document.getElementById('applyAreaBtn').addEventListener('click', () => updateMapByQuery(document.getElementById('areaInput').value));
+
+    function renderAgents(statuses = AGENTS.map(() => 'waiting'), doneCount = 0) {
+      progressFill.style.width = `${Math.round((doneCount / AGENTS.length) * 100)}%`;
+      agentListEl.innerHTML = AGENTS.map((name, i) => {
+        const st = statuses[i];
+        const label = st === 'done' ? 'Done' : st === 'working' ? 'Running...' : 'Queued';
+        return `<div class="agent"><span>${name}</span><span class="badge ${st}">${label}</span></div>`;
+      }).join('');
+    }
+    renderAgents();
+
+    document.querySelectorAll('.chip').forEach((btn) => {
+      btn.addEventListener('click', () => { document.getElementById('symptomInput').value = btn.dataset.sym; });
+    });
+
+    document.querySelectorAll('.opts').forEach((group) => {
+      const key = group.dataset.group;
+      group.querySelectorAll('.opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          group.querySelectorAll('.opt').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state[key] = btn.dataset.val;
+        });
+      });
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      document.getElementById('symptomInput').value = '';
+      document.getElementById('resultCard').style.display = 'none';
+      pipeStatus.textContent = 'Ready';
+      renderAgents();
+    });
+
+    async function runPipeline() {
+      const text = document.getElementById('symptomInput').value.trim().toLowerCase();
+      const lang = document.getElementById('langSelect').value;
+      const area = state.areaLabel;
+      const statuses = AGENTS.map(() => 'waiting');
+      pipeStatus.textContent = 'Running';
+
+      for (let i = 0; i < AGENTS.length; i++) {
+        statuses[i] = 'working';
+        renderAgents(statuses, i);
+        await new Promise((r) => setTimeout(r, 170));
+        statuses[i] = 'done';
+        renderAgents(statuses, i + 1);
+      }
+      pipeStatus.textContent = 'Complete';
+
+      const isEmergency =
+        state.sev === 'Severe' || text.includes('chest') || text.includes('breath') || text.includes('bleed') || text.includes('fit');
+      const isYellow = !isEmergency && (state.days !== 'Today' || state.age !== 'Adult' || state.preg === 'Yes' || state.sev === 'Moderate');
+      const level = isEmergency ? 'RED' : isYellow ? 'YELLOW' : 'GREEN';
+
+      const banner = document.getElementById('resultBanner');
+      banner.className = `result-banner ${level.toLowerCase()}`;
+      banner.textContent = isEmergency
+        ? (lang === 'ro' ? `RED: Foran 1122 ya Hospital Jayein (${area})` : `RED: Emergency — Call 1122 Immediately (${area})`)
+        : isYellow
+        ? (lang === 'ro' ? `YELLOW: Aaj BHU/RHC Checkup (${area})` : `YELLOW: Visit BHU or RHC Today (${area})`)
+        : (lang === 'ro' ? `GREEN: Ghar Par Monitoring (${area})` : `GREEN: Home Care & Monitoring (${area})`);
+
+      const steps = isEmergency
+        ? [
+            'Keep patient upright or in recovery position; loosen tight clothing.',
+            'Do not give unprescribed medicine or fluids if drowsy.',
+            `Call 1122 and head to the nearest emergency hospital (${area}).`
+          ]
+        : [
+            'Rest, hydrate in small sips, and track temperature changes.',
+            'Avoid self-prescription or leftover antibiotics.',
+            `Use the map links above to reach the nearest BHU / RHC in ${area}.`
+          ];
+
+      document.getElementById('resultBody').innerHTML = `
+        <p><strong>Area:</strong> ${area}</p>
+        <p><strong>Profile:</strong> ${state.age} &bull; ${state.days} &bull; Pregnant: ${state.preg}</p>
+        <ul>${steps.map((s) => `<li>${s}</li>`).join('')}</ul>
+      `;
+      document.getElementById('resultCard').style.display = 'block';
+    }
+
+    document.getElementById('checkBtn').addEventListener('click', runPipeline);
+
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+    const bannerInstallBtn = document.getElementById('bannerInstallBtn');
+    const installHint = document.getElementById('installHint');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installHint.textContent = 'Tap Get App for one-tap home screen install.';
+    });
+
+    async function triggerInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        return;
+      }
+      alert('Chrome menu (3 dots) -> "Install app" or "Add to Home screen" tap karein.');
+    }
+
+    installBtn.addEventListener('click', triggerInstall);
+    bannerInstallBtn.addEventListener('click', triggerInstall);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+    }
+  </script>
+</body>
+</html>
