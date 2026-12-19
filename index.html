@@ -132,10 +132,13 @@
       padding: 8px 6px; font-size: 12px; font-weight: 700; color: var(--ink);
     }
     .opt.active { background: var(--emerald); color: #fff; border-color: var(--emerald); }
-    .actions { display: flex; gap: 8px; margin-top: 13px; }
+    .actions { display: flex; gap: 8px; margin-top: 13px; flex-wrap: wrap; }
     .primary {
       flex: 1; background: linear-gradient(135deg, var(--emerald-deep), var(--emerald));
       color: #fff; border: none; font-weight: 800; padding: 12px; font-size: 14px;
+    }
+    .print-btn {
+      background: #0f172a; color: #fff; border: none; font-weight: 700; padding: 11px 14px;
     }
 
     .progress-track { height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
@@ -163,6 +166,66 @@
     .site-footer {
       max-width: 580px; margin: 14px auto 0; padding: 0 12px;
       text-align: center; font-size: 11px; color: #64748b; line-height: 1.5;
+    }
+
+    /* Dedicated Formal Print Sheet (hidden on screen, shown on Print/PDF) */
+    #printSheet { display: none; }
+
+    @media print {
+      @page { size: A4 portrait; margin: 14mm; }
+      body { background: #fff; color: #0f172a; padding: 0; }
+      header, .emerg-bar, #debugError, main, .site-footer { display: none !important; }
+      #printSheet {
+        display: block !important;
+        max-width: 100%;
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .rpt-header {
+        display: flex; justify-content: space-between; align-items: flex-start;
+        border-bottom: 3px solid #047857; padding-bottom: 10px; margin-bottom: 14px;
+      }
+      .rpt-brand { font-size: 20px; font-weight: 800; color: #064e3b; margin: 0; }
+      .rpt-sub { font-size: 11px; color: #475569; margin-top: 2px; }
+      .rpt-meta { text-align: right; font-size: 11px; color: #334155; }
+      .rpt-level {
+        padding: 10px 14px; border-radius: 8px; color: #fff; font-weight: 800;
+        font-size: 14px; margin-bottom: 14px;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+      }
+      .rpt-level.red { background: #b91c1c; }
+      .rpt-level.yellow { background: #b45309; }
+      .rpt-level.green { background: #15803d; }
+      .rpt-grid {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;
+      }
+      .rpt-box {
+        border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; background: #f8fafc;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+      }
+      .rpt-box-label { font-size: 10px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+      .rpt-box-val { font-size: 13px; font-weight: 700; color: #0f172a; margin-top: 3px; }
+      .rpt-section { margin-bottom: 14px; }
+      .rpt-section h3 {
+        font-size: 13px; margin: 0 0 6px; color: #064e3b;
+        border-bottom: 1px solid #e2e8f0; padding-bottom: 4px;
+      }
+      .rpt-agents {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 11px;
+      }
+      .rpt-agent-item {
+        border: 1px solid #e2e8f0; border-radius: 6px; padding: 5px 8px;
+        display: flex; justify-content: space-between;
+      }
+      .rpt-notice {
+        border: 1px solid #f59e0b; background: #fffbeb; border-radius: 8px;
+        padding: 9px 11px; font-size: 11px; color: #78350f; margin-bottom: 16px;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+      }
+      .rpt-footer {
+        border-top: 1px solid #cbd5e1; padding-top: 10px;
+        display: flex; justify-content: space-between; font-size: 10.5px; color: #475569;
+      }
     }
   </style>
 </head>
@@ -222,6 +285,181 @@
       <div class="loc-row">
         <button id="gpsBtn" class="gps-btn" type="button">Detect GPS</button>
         <input id="areaInput" type="text" placeholder="Enter city or town (e.g. Larkana, Multan)" />
+        <button id="applyAreaBtn" type="button">Update</button>
+      </div>
+      <p id="locStatus" class="muted" style="margin:7px 0 0;">
+        Tap "Detect GPS" or enter your city so clinic links match your area.
+      </p>
+      <iframe
+        id="mapFrame"
+        class="map-frame"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+        src="https://maps.google.com/maps?q=hospital+Larkana+Pakistan&output=embed"
+        title="Nearby Healthcare Map">
+      </iframe>
+      <div class="map-links">
+        <a id="bhuLink" class="map-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/BHU+RHC+Pakistan">Nearby BHU / RHC</a>
+        <a id="hospLink" class="map-link alt" target="_blank" rel="noopener" href="https://www.google.com/maps/search/emergency+hospital+Pakistan">Emergency Hospital</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 id="symHeading">Describe Symptoms</h2>
+        <span class="tag">Step 2</span>
+      </div>
+      <textarea id="symptomInput" placeholder="Example: Fever for 3 days, body ache, no rash..."></textarea>
+      <div class="chips">
+        <button class="chip" type="button" data-sym="Fever for 3 days with mild body ache">Fever (3 days)</button>
+        <button class="chip" type="button" data-sym="Chest pain and difficulty breathing">Chest pain / breathing</button>
+        <button class="chip" type="button" data-sym="Mild cough since yesterday">Mild cough</button>
+      </div>
+
+      <div class="row-label">Patient Group</div>
+      <div class="opts" data-group="age">
+        <button class="opt" type="button" data-val="Child">Child (&lt;12)</button>
+        <button class="opt active" type="button" data-val="Adult">Adult</button>
+        <button class="opt" type="button" data-val="Elderly">Elderly (60+)</button>
+      </div>
+
+      <div class="row-label">Duration</div>
+      <div class="opts" data-group="days">
+        <button class="opt" type="button" data-val="Today">Today</button>
+        <button class="opt active" type="button" data-val="2-3 days">2-3 days</button>
+        <button class="opt" type="button" data-val="3+ days">3+ days</button>
+      </div>
+
+      <div class="row-label">Severity</div>
+      <div class="opts" data-group="sev">
+        <button class="opt" type="button" data-val="Mild">Mild</button>
+        <button class="opt active" type="button" data-val="Moderate">Moderate</button>
+        <button class="opt" type="button" data-val="Severe">Severe</button>
+      </div>
+
+      <div class="row-label">Pregnancy Status</div>
+      <div class="opts two" data-group="preg">
+        <button class="opt active" type="button" data-val="No">No</button>
+        <button class="opt" type="button" data-val="Yes">Yes</button>
+      </div>
+
+      <div class="actions">
+        <button id="checkBtn" class="primary" type="button">Run 6-Agent Triage</button>
+        <button id="clearBtn" type="button">Reset</button>
+      </div>
+      <p class="muted" style="margin-top:8px;">Privacy: Symptoms stay in your browser; no automatic drug prescriptions.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>6-Agent Triage Pipeline</h2>
+        <span id="pipeStatus" class="tag">Ready</span>
+      </div>
+      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+      <div id="agentList" class="agents"></div>
+    </section>
+
+    <section id="resultCard" class="card" style="display:none;">
+      <div id="resultBanner" class="result-banner yellow"></div>
+      <div id="resultBody"></div>
+      <div class="disclaimer" style="margin-top:10px;">
+        Decision support only — not a medical diagnosis. Visit a qualified doctor or call 1122 for emergencies.
+      </div>
+      <div class="actions">
+        <button id="printReportBtn" class="print-btn" type="button">Save / Print Formal Report</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Formal Printable Triage Summary -->
+  <section id="printSheet" aria-hidden="true">
+    <div class="rpt-header">
+      <div>
+        <h1 class="rpt-brand">HealthBridge AI</h1>
+        <div class="rpt-sub">Rural Symptom Triage &amp; Care Navigation Report</div>
+      </div>
+      <div class="rpt-meta">
+        <div><strong>Report ID:</strong> <span id="rptId">HB-000000</span></div>
+        <div><strong>Generated:</strong> <span id="rptTime">-</span></div>
+        <div><strong>Program:</strong> PakAngel Cohort 12</div>
+      </div>
+    </div>
+
+    <div id="rptLevel" class="rpt-level yellow">YELLOW: Visit BHU or RHC Today</div>
+
+    <div class="rpt-grid">
+      <div class="rpt-box">
+        <div class="rpt-box-label">Location / Area</div>
+        <div class="rpt-box-val" id="rptArea">Your Area</div>
+      </div>
+      <div class="rpt-box">
+        <div class="rpt-box-label">Patient Profile</div>
+        <div class="rpt-box-val" id="rptProfile">Adult &bull; 2-3 days &bull; Moderate &bull; Pregnant: No</div>
+      </div>
+    </div>
+
+    <div class="rpt-section">
+      <h3>Reported Symptoms</h3>
+      <div class="rpt-box">
+        <div id="rptSymptoms" style="font-size:12px; color:#0f172a;">Not specified</div>
+      </div>
+    </div>
+
+    <div class="rpt-section">
+      <h3>Recommended Care Actions</h3>
+      <ul id="rptSteps"></ul>
+    </div>
+
+    <div class="rpt-section">
+      <h3>6-Agent Triage Pipeline Verification</h3>
+      <div id="rptAgents" class="rpt-agents"></div>
+    </div>
+
+    <div class="rpt-notice">
+      <strong>Medical Disclaimer &amp; Emergency Care:</strong> This report is for triage guidance and clinic navigation only — it is not a medical diagnosis or prescription. In life-threatening emergencies, call <strong>1122</strong> immediately or visit the nearest DHQ/Emergency hospital.
+    </div>
+
+    <div class="rpt-footer">
+      <div><strong>Team HealthBridge Builders:</strong> Ghulam Yaseen, Tayyab, Kamishka, Alisha Saeed</div>
+      <div>Verified On-Device Summary</div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    Built by HealthBridge AI Team (Ghulam Yaseen, Tayyab, Kamishka, Alisha Saeed) &bull; PakAngel Cohort 12
+  </footer>
+
+  <script>
+    const debugEl = document.getElementById('debugError');
+    window.addEventListener('error', (ev) => {
+      debugEl.style.display = 'block';
+      debugEl.textContent = 'App Error: ' + (ev.message || 'Unknown error');
+    });
+
+    const AGENTS = [
+      '1. Symptom Intake Agent',
+      '2. Emergency Override Agent',
+      '3. RAG Triage Agent',
+      '4. Health Guidance Agent',
+      '5. Care Navigation Agent',
+      '6. Follow-Up Agent'
+    ];
+
+    const state = {
+      age: 'Adult',
+      days: '2-3 days',
+      sev: 'Moderate',
+      preg: 'No',
+      areaLabel: 'Your Area',
+      running: false,
+      lastReport: null
+    };
+
+    const agentListEl = document.getElementById('agentList');
+    const progressFill = document.getElementById('progressFill');
+    const pipeStatus = document.getElementById('pipeStatus');
+    const mapFrame = document.getElementById('mapFrame');
+    const locStatus = document.getElementById('laInput" type="text" placeholder="Enter city or town (e.g. Larkana, Multan)" />
         <button id="applyAreaBtn" type="button">Update</button>
       </div>
       <p id="locStatus" class="muted" style="margin:7px 0 0;">
